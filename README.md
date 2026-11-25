@@ -6,7 +6,8 @@
 Fast text formatting language for C#. This is a .NET port of [starscript by MeteorDevelopment](https://github.com/MeteorDevelopment/starscript/), written in Java.
 Licensed under MIT.
 
-- Lightweight; No dependencies. Just .NET 10.
+- Supports .NET 10 and above
+- Lightweight; No dependencies. Just the .NET standard library is used.
 - Standard operators: + - * / % ^
 - Ability to call functions defined in C#
 - Variables can be different each time they are used
