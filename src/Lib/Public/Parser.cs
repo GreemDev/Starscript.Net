@@ -48,7 +48,7 @@ public partial struct Parser
         return result;
     }
     
-    public class Result : Expr.IVisitable
+    public class Result : Expr.ICompilerVisitable, Expr.IVisitable
     {
         public Result(string source)
         {
@@ -64,6 +64,12 @@ public partial struct Parser
         public readonly string Source;
 
         public bool HasErrors => Errors.Count > 0;
+
+        public void Accept(Expr.ICompilerVisitor visitor, ref CompilerContext context)
+        {
+            foreach (var expr in Exprs)
+                expr.Accept(visitor, ref context);
+        }
 
         public void Accept(Expr.IVisitor visitor)
         {

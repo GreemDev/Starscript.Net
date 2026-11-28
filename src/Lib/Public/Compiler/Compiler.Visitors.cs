@@ -5,250 +5,250 @@ namespace Starscript;
 
 public partial class Compiler
 {
-    public void Visit(Expr.Null expr)
+    public void Visit(Expr.Null expr, ref CompilerContext context)
     {
-        _output.Write(Null);
+        context.Script.Write(Null);
 
 #if DEBUG
-        DebugLog($"Compiled '{expr.GetSource(_source)}'");
+        DebugLog($"Compiled '{expr.GetSource(context.Source)}'");
 #endif
     }
 
-    public void Visit(Expr.String expr)
+    public void Visit(Expr.String expr, ref CompilerContext context)
     {
-        _output.Write(_blockDepth == 0 || _constantAppend ? ConstantAppend : Constant, expr.Value);
+        context.Script.Write(context.BlockDepth == 0 || context.ConstantAppend ? ConstantAppend : Constant, expr.Value);
 
 #if DEBUG
         DebugLog(
-            $"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', ConstAppend {_constantAppend}, BlockDepth {_blockDepth}, Value '{expr.Value}'");
+            $"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', ConstAppend {context.ConstantAppend}, BlockDepth {context.BlockDepth}, Value '{expr.Value}'");
 #endif
     }
 
-    public void Visit(Expr.Number expr)
+    public void Visit(Expr.Number expr, ref CompilerContext context)
     {
-        _output.Write(Constant, expr.Value);
+        context.Script.Write(Constant, expr.Value);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', Value {expr.Value}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', Value {expr.Value}");
 #endif
     }
 
-    public void Visit(Expr.Boolean expr)
+    public void Visit(Expr.Boolean expr, ref CompilerContext context)
     {
-        _output.Write(expr.Value ? True : False);
+        context.Script.Write(expr.Value ? True : False);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', Value: {expr.Value}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', Value: {expr.Value}");
 #endif
     }
 
-    public void Visit(Expr.Block expr)
+    public void Visit(Expr.Block expr, ref CompilerContext context)
     {
-        _blockDepth++;
+        context.BlockDepth++;
 
         switch (expr.Expr)
         {
             case Expr.String:
-                _constantAppend = true;
+                context.ConstantAppend = true;
                 break;
             case Expr.Variable:
-                _variableAppend = true;
+                context.VariableAppend = true;
                 break;
             case Expr.Get:
-                _getAppend = true;
+                context.GetAppend = true;
                 break;
             case Expr.Call:
-                _callAppend = true;
+                context.CallAppend = true;
                 break;
         }
 
-        CompileExpr(expr.Expr);
+        CompileExpr(expr.Expr, ref context);
 
 #if DEBUG
         DebugLog(
-            $"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', ConstAppend {_constantAppend}, VarAppend {_variableAppend}, GetAppend {_getAppend}, CallAppend {_callAppend}, BlockDepth {_blockDepth}");
+            $"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', ConstAppend {context.ConstantAppend}, VarAppend {context.VariableAppend}, GetAppend {context.GetAppend}, CallAppend {context.CallAppend}, BlockDepth {context.BlockDepth}");
 #endif
 
-        if (!_constantAppend && !_variableAppend && !_getAppend && !_callAppend)
-            _output.Write(Append);
+        if (context is { ConstantAppend: false, VariableAppend: false, GetAppend: false, CallAppend: false })
+            context.Script.Write(Append);
         else
-            _constantAppend = _variableAppend = _getAppend = _callAppend = false;
+            context.ConstantAppend = context.VariableAppend = context.GetAppend = context.CallAppend = false;
 
-        _blockDepth--;
+        context.BlockDepth--;
     }
 
-    public void Visit(Expr.Group expr)
+    public void Visit(Expr.Group expr, ref CompilerContext context)
     {
-        CompileExpr(expr.Expr);
+        CompileExpr(expr.Expr, ref context);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}'");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}'");
 #endif
     }
 
-    public void Visit(Expr.Binary expr)
+    public void Visit(Expr.Binary expr, ref CompilerContext context)
     {
-        CompileExpr(expr.Left);
+        CompileExpr(expr.Left, ref context);
 
         if (expr.Operator is Token.Plus)
         {
             switch (expr.Right)
             {
                 case Expr.String stringExpr:
-                    _output.Write(AddConstant, stringExpr.Value);
+                    context.Script.Write(AddConstant, stringExpr.Value);
                     return;
                 case Expr.Number numberExpr:
-                    _output.Write(AddConstant, numberExpr.Value);
+                    context.Script.Write(AddConstant, numberExpr.Value);
                     return;
             }
         }
 
-        CompileExpr(expr.Right);
+        CompileExpr(expr.Right, ref context);
 
         switch (expr.Operator)
         {
-            case Token.Plus: _output.Write(Add); break;
-            case Token.Minus: _output.Write(Subtract); break;
-            case Token.Star: _output.Write(Multiply); break;
-            case Token.Slash: _output.Write(Divide); break;
-            case Token.Percentage: _output.Write(Modulo); break;
-            case Token.DoubleUpArrow: _output.Write(Power); break;
+            case Token.Plus: context.Script.Write(Add); break;
+            case Token.Minus: context.Script.Write(Subtract); break;
+            case Token.Star: context.Script.Write(Multiply); break;
+            case Token.Slash: context.Script.Write(Divide); break;
+            case Token.Percentage: context.Script.Write(Modulo); break;
+            case Token.DoubleUpArrow: context.Script.Write(Power); break;
 
-            case Token.EqualEqual: _output.Write(Instruction.Equals); break;
-            case Token.BangEqual: _output.Write(NotEquals); break;
-            case Token.Greater: _output.Write(Greater); break;
-            case Token.GreaterEqual: _output.Write(GreaterEqual); break;
-            case Token.Less: _output.Write(Less); break;
-            case Token.LessEqual: _output.Write(LessEqual); break;
+            case Token.EqualEqual: context.Script.Write(Instruction.Equals); break;
+            case Token.BangEqual: context.Script.Write(NotEquals); break;
+            case Token.Greater: context.Script.Write(Greater); break;
+            case Token.GreaterEqual: context.Script.Write(GreaterEqual); break;
+            case Token.Less: context.Script.Write(Less); break;
+            case Token.LessEqual: context.Script.Write(LessEqual); break;
             
-            case Token.Ampersand: _output.Write(BitwiseAnd); break;
-            case Token.VBar: _output.Write(BitwiseOr); break;
-            case Token.UpArrow: _output.Write(BitwiseXor); break;
-            case Token.DoubleLess: _output.Write(LeftShift); break;
-            case Token.DoubleGreater: _output.Write(RightShift); break;
-            case Token.TripleGreater: _output.Write(UnsignedRightShift); break;
+            case Token.Ampersand: context.Script.Write(BitwiseAnd); break;
+            case Token.VBar: context.Script.Write(BitwiseOr); break;
+            case Token.UpArrow: context.Script.Write(BitwiseXor); break;
+            case Token.DoubleLess: context.Script.Write(LeftShift); break;
+            case Token.DoubleGreater: context.Script.Write(RightShift); break;
+            case Token.TripleGreater: context.Script.Write(UnsignedRightShift); break;
         }
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', Operator {Enum.GetName(expr.Operator)}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', Operator {Enum.GetName(expr.Operator)}");
 #endif
     }
 
-    public void Visit(Expr.Unary expr)
+    public void Visit(Expr.Unary expr, ref CompilerContext context)
     {
-        CompileExpr(expr.Right);
+        CompileExpr(expr.Right, ref context);
         switch (expr.Operator)
         {
             case Token.Bang:
-                _output.Write(Not);
+                context.Script.Write(Not);
                 break;
             case Token.Minus:
-                _output.Write(Negate);
+                context.Script.Write(Negate);
                 break;
             case Token.Tilde:
-                _output.Write(BitwiseNot);
+                context.Script.Write(BitwiseNot);
                 break;
         }
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', Token {Enum.GetName(expr.Operator)}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', Token {Enum.GetName(expr.Operator)}");
 #endif
     }
 
-    public void Visit(Expr.Variable expr)
+    public void Visit(Expr.Variable expr, ref CompilerContext context)
     {
-        _output.Write(_variableAppend ? VariableAppend : Variable, expr.Name);
+        context.Script.Write(context.VariableAppend ? VariableAppend : Variable, expr.Name);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', Name {expr.GetSource(_source)}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', Name {expr.GetSource(context.Source)}");
 #endif
     }
 
-    public void Visit(Expr.Get expr)
+    public void Visit(Expr.Get expr, ref CompilerContext context)
     {
-        var prevGetAppend = _getAppend;
-        _getAppend = false;
+        var prevGetAppend = context.GetAppend;
+        context.GetAppend = false;
 
         var variableGet = expr.Object is Expr.Variable;
-        if (!variableGet) CompileExpr(expr.Object);
+        if (!variableGet) CompileExpr(expr.Object, ref context);
 
-        _getAppend = prevGetAppend;
+        context.GetAppend = prevGetAppend;
 
         if (variableGet)
         {
-            _output.Write(_getAppend ? VariableGetAppend : VariableGet, ((Expr.Variable)expr.Object).Name);
-            _output.WriteConstant(expr.Name);
+            context.Script.Write(context.GetAppend ? VariableGetAppend : VariableGet, ((Expr.Variable)expr.Object).Name);
+            context.Script.WriteConstant(expr.Name);
         }
         else
-            _output.Write(_getAppend ? GetAppend : Get, expr.Name);
+            context.Script.Write(context.GetAppend ? GetAppend : Get, expr.Name);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}'");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}'");
 #endif
     }
 
-    public void Visit(Expr.Call expr)
+    public void Visit(Expr.Call expr, ref CompilerContext context)
     {
-        var prevCallAppend = _callAppend;
-        CompileExpr(expr.Callee);
+        var prevCallAppend = context.CallAppend;
+        CompileExpr(expr.Callee, ref context);
 
-        _callAppend = false;
+        context.CallAppend = false;
         foreach (var arg in expr.Arguments)
-            CompileExpr(arg);
+            CompileExpr(arg, ref context);
 
-        _callAppend = prevCallAppend;
-        _output.Write(_callAppend ? CallAppend : Call, (byte)expr.ArgCount);
+        context.CallAppend = prevCallAppend;
+        context.Script.Write(context.CallAppend ? CallAppend : Call, (byte)expr.ArgCount);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}'");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}'");
 #endif
     }
 
-    public void Visit(Expr.Logical expr)
+    public void Visit(Expr.Logical expr, ref CompilerContext context)
     {
-        CompileExpr(expr.Left);
+        CompileExpr(expr.Left, ref context);
 
-        var endJump = _output.WriteJump(expr.Operator is Token.And ? JumpIfFalse : JumpIfTrue);
+        var endJump = context.Script.WriteJump(expr.Operator is Token.And ? JumpIfFalse : JumpIfTrue);
 
-        _output.Write(Pop);
-        CompileExpr(expr.Right);
+        context.Script.Write(Pop);
+        CompileExpr(expr.Right, ref context);
 
-        _output.PatchJump(endJump);
+        context.Script.PatchJump(endJump);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}'");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}'");
 #endif
     }
 
-    public void Visit(Expr.Conditional expr)
+    public void Visit(Expr.Conditional expr, ref CompilerContext context)
     {
-        CompileExpr(expr.Condition);
+        CompileExpr(expr.Condition, ref context);
 
-        int falseJump = _output.WriteJump(JumpIfFalse);
-        _output.Write(Pop);
+        int falseJump = context.Script.WriteJump(JumpIfFalse);
+        context.Script.Write(Pop);
 
-        CompileExpr(expr.TrueBranch);
+        CompileExpr(expr.TrueBranch, ref context);
 
-        int endJump = _output.WriteJump(Jump);
-        _output.PatchJump(falseJump);
-        _output.Write(Pop);
+        int endJump = context.Script.WriteJump(Jump);
+        context.Script.PatchJump(falseJump);
+        context.Script.Write(Pop);
 
-        CompileExpr(expr.FalseBranch);
+        CompileExpr(expr.FalseBranch, ref context);
 
-        _output.PatchJump(endJump);
+        context.Script.PatchJump(endJump);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', FalseJump {falseJump}, EndJump {endJump}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', FalseJump {falseJump}, EndJump {endJump}");
 #endif
     }
 
-    public void Visit(Expr.Section expr)
+    public void Visit(Expr.Section expr, ref CompilerContext context)
     {
-        _output.Write(Section, expr.Index);
-        CompileExpr(expr.Expr);
+        context.Script.Write(Section, expr.Index);
+        CompileExpr(expr.Expr, ref context);
 
 #if DEBUG
-        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(_source)}', Index {expr.Index}");
+        DebugLog($"Compiled {expr.ExprName}: '{expr.GetSource(context.Source)}', Index {expr.Index}");
 #endif
     }
 }

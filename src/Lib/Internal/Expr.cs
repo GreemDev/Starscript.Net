@@ -1,6 +1,6 @@
 ﻿namespace Starscript.Internal;
 
-public abstract class Expr : Expr.IVisitable
+public abstract class Expr : Expr.IVisitable, Expr.ICompilerVisitable
 {
     public int Start { get; }
     public int End { get; }
@@ -10,6 +10,8 @@ public abstract class Expr : Expr.IVisitable
     public abstract string ExprName { get; }
 
     public abstract void Accept(IVisitor visitor);
+
+    public abstract void Accept(ICompilerVisitor visitor, ref CompilerContext context);
 
     public Expr(int start, int end) : this(start, end, []) { }
     public Expr(int start, int end, Expr[] children)
@@ -42,6 +44,9 @@ public abstract class Expr : Expr.IVisitable
 
     public void Replace(Expr replacement) => Parent?.ReplaceChild(this, replacement);
     
+    /// <summary>
+    /// Interface matrix providing support for a walkable tree of expressions you can iterate through.
+    /// </summary>
     public interface IVisitor :
         IVisitor<Null>,
         IVisitor<String>,
@@ -57,6 +62,35 @@ public abstract class Expr : Expr.IVisitable
         IVisitor<Logical>,
         IVisitor<Conditional>,
         IVisitor<Section>;
+
+    /// <summary>
+    /// Interface matrix providing support for a walkable tree of expressions for the compiler to walk through, with an accompanying <see cref="CompilerContext"/>.
+    /// </summary>
+    public interface ICompilerVisitor :
+        ICompilerVisitor<Null>,
+        ICompilerVisitor<String>,
+        ICompilerVisitor<Number>,
+        ICompilerVisitor<Boolean>,
+        ICompilerVisitor<Block>,
+        ICompilerVisitor<Group>,
+        ICompilerVisitor<Binary>,
+        ICompilerVisitor<Unary>,
+        ICompilerVisitor<Variable>,
+        ICompilerVisitor<Get>,
+        ICompilerVisitor<Call>,
+        ICompilerVisitor<Logical>,
+        ICompilerVisitor<Conditional>,
+        ICompilerVisitor<Section>;
+
+    public interface ICompilerVisitor<in TExpr> where TExpr : Expr
+    {
+        void Visit(TExpr expr, ref CompilerContext context);
+    }
+    
+    public interface ICompilerVisitable
+    {
+        public void Accept(ICompilerVisitor visitor, ref CompilerContext context);
+    }
 
     public interface IVisitor<in TExpr> where TExpr : Expr
     {
@@ -79,6 +113,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
 
     public class String : Expr
@@ -93,6 +128,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
 
     public class Number : Expr
@@ -107,6 +143,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Boolean : Expr
@@ -121,6 +158,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Block : Expr
@@ -134,6 +172,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Group : Expr
@@ -147,6 +186,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
 
     public class Binary : Expr
@@ -164,6 +204,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Unary : Expr
@@ -180,6 +221,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Variable : Expr
@@ -194,6 +236,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Get : Expr
@@ -209,6 +252,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
 
     public class Call : Expr
@@ -226,6 +270,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Logical : Expr
@@ -243,6 +288,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
     
     public class Conditional : Expr
@@ -258,6 +304,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
 
     public class Section : Expr
@@ -273,6 +320,7 @@ public abstract class Expr : Expr.IVisitable
         }
 
         public override void Accept(IVisitor visitor) => visitor.Visit(this);
+        public override void Accept(ICompilerVisitor visitor, ref CompilerContext context) => visitor.Visit(this, ref context);
     }
 
     #endregion

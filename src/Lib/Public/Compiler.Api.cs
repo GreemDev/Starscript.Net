@@ -12,15 +12,14 @@ public partial class Compiler
     public static ImmutableArray<Script> CompileAll(IEnumerable<Parser.Result> inputResults)
     {
         var parserResults = inputResults.ToList();
-        
+
         var results = ImmutableArray.CreateBuilder<Script>(parserResults.Count);
 
         var compiler = new Compiler();
 
         foreach (var parserResult in parserResults)
         {
-            compiler.Compile(parserResult);
-            results.Add(compiler.MoveToImmutableAndReset());
+            results.Add(compiler.Compile(parserResult).MoveToImmutable());
         }
 
         return results.MoveToImmutable();
@@ -48,11 +47,13 @@ public partial class Compiler
 
         return SingleCompile(parsed);
     }
-    
+
     /// <summary>
     ///     Compile the given <see cref="Parser.Result"/> into an immutable <see cref="Script"/>.
     /// </summary>
     /// <param name="result">The <see cref="Parser.Result"/> to compile.</param>
     /// <returns>An immutable <see cref="Script"/>.</returns>
-    public static Script SingleCompile(Parser.Result result) => new Compiler(result).MoveToImmutableAndReset();
+    public static Script SingleCompile(Parser.Result result) => GlobalCompiler.Compile(result).MoveToImmutable();
+
+    private static readonly Compiler GlobalCompiler = new();
 }
