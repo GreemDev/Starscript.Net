@@ -10,17 +10,17 @@ public partial class StarscriptHypervisor
     protected override void Section(
         ref StringBuilder sb, 
         ref ExecutableScript script, 
-        ref StringSegment firstSegment, 
-        ref StringSegment segment, 
+        ref StringSegment? firstSegment, 
+        ref StringSegment? segment, 
         ref int index, 
         ref int insnPtr)
     {
-        if (Unsafe.IsNullRef(ref firstSegment))
+        if (firstSegment is null)
         {
             firstSegment = new StringSegment(index, sb.ToString());
             segment = firstSegment;
         }
-        else if (!Unsafe.IsNullRef(ref segment))
+        else if (segment is not null)
         {
             segment.Next = new StringSegment(index, sb.ToString());
             segment = segment.Next;

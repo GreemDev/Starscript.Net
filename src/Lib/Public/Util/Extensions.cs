@@ -5,26 +5,6 @@ namespace Starscript.Util;
 
 public static class Extensions
 {
-    extension<T>(T? value) where T : class
-    {
-        public ref T Ref
-        {
-            get
-            {
-                if (value is null)
-                    return ref Unsafe.NullRef<T>();
-
-                return ref Unsafe.AsRef(ref value);
-            }
-        }
-
-        public bool TryGetRef(out T result)
-        {
-            result = value.Ref;
-            return !Unsafe.IsNullRef(ref result);
-        }
-    }
-
     public static string Pluralize(this string word, int quantity, Plurality? plurality = null,
         bool prefixQuantity = false)
     {

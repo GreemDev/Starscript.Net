@@ -94,8 +94,8 @@ public partial class AbstractHypervisor<TSelf>
                     Section(
                         ref sb,
                         ref script,
-                        ref firstSegment.Ref,
-                        ref segment.Ref,
+                        ref firstSegment,
+                        ref segment,
                         ref index,
                         ref instructionPointer
                     );
@@ -103,7 +103,7 @@ public partial class AbstractHypervisor<TSelf>
                 }
 
                 case Instruction.End:
-                    return EndExecution(ref sb, ref firstSegment.Ref, ref segment.Ref, index);
+                    return EndExecution(ref sb, ref firstSegment, ref segment, index);
                 default:
 #if DEBUG
                     throw new InvalidOperationException(
