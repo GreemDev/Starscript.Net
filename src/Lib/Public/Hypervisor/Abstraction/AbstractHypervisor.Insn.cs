@@ -83,8 +83,8 @@ public partial class AbstractHypervisor<TSelf>
     protected abstract void Section(
         ref StringBuilder sb,
         ref ExecutableScript script,
-        ref StringSegment firstSegment,
-        ref StringSegment segment,
+        ref StringSegment? firstSegment,
+        ref StringSegment? segment,
         ref int index,
         ref int insnPtr);
 
@@ -125,6 +125,6 @@ public partial class AbstractHypervisor<TSelf>
     protected abstract void Call(ref ExecutableScript script, ref int insnPtr);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    protected abstract StringSegment EndExecution(ref StringBuilder sb, ref StringSegment firstSegment,
-        ref StringSegment segment, int index);
+    protected abstract StringSegment EndExecution(ref StringBuilder sb, ref StringSegment? firstSegment,
+        ref StringSegment? segment, int index);
 }
